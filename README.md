@@ -8,7 +8,6 @@
     - Chenyang Shi ([chesh@kth.se](mailto:chesh@kth.se))
 - **Course**: ID2223 - Scalable Machine Learning
 
----
 
 ## 1. Dynamic Data Sources
 To ensure the system is scalable and real-time, this project strictly avoids static datasets and instead utilizes **Live Streaming Data**:
@@ -16,16 +15,14 @@ To ensure the system is scalable and real-time, this project strictly avoids sta
 - **OpenWeatherMap API**: Real-time meteorological data integration (temperature, rain, and wind) used as high-impact features for bike-sharing demand.
 - **Serverless Ingestion**: A **Modal** serverless function acts as the feature pipeline, periodically fetching data and pushing it to the **Hopsworks Feature Store**.
 
----
 
 ## 2. The Prediction Problem
 We address the **Supply-Demand Imbalance** (Tidal Effect) in Berlin's shared transportation network.
 
-- **Core Goal**: Forecast station **Scarcity** 30–60 minutes in advance.
+- **Core Goal**: Forecast station **Scarcity** 60 minutes in advance.
 - **Technical Definition**: A classification/regression task where the target is to predict if `num_bikes_available < 1` for a specific station.
 - **Business Value**: Allows operators to perform proactive rebalancing and provides users with a reliable "early warning" to find alternative stations before a dock becomes empty.
 
----
 
 ## 3. Technology Overview
 The project implements a modern, modular ML-system architecture:
@@ -38,7 +35,6 @@ The project implements a modern, modular ML-system architecture:
 
 
 
----
 
 ## 4. Technical Workflow & Implementation
 1.  **Feature Pipeline**: 
@@ -55,7 +51,6 @@ The project implements a modern, modular ML-system architecture:
 
 
 
----
 
 ## 5. Getting Started
 
