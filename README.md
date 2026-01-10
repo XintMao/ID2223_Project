@@ -32,7 +32,7 @@ The project implements a modern, modular ML-system architecture:
 - **Modal**: A serverless computing platform used to host the Feature Pipeline and Inference Pipeline.
 - **FastAPI**: RESTful web framework for the inference API endpoint
 - **Leaflet.js**: Interactive mapping library for geospatial visualization
-- **GitHub Actions**: Used for CI/CD and automated triggering of the inference logic.
+- **User End-Point**: A browser icon: "Leaflet.js Web Map".
 
 ## 3. Interactive Real-Time Prediction Map (UI)
 
