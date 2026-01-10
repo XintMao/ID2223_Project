@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berlin Bike Availability Forecast</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --accent-green: #00ff88;
+            --accent-red: #ff3366;
+            --accent-yellow: #ffcc00;
+            --text-primary: #ffffff;
+            --text-secondary: #8a8a9a;
+            --border-color: #2a2a3a;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 1rem 2rem;
+            background: linear-gradient(180deg, rgba(10,10,15,0.98) 0%, rgba(10,10,15,0.8) 100%);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-green), #00aa66);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        
+        .logo-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        .logo-text span {
+            color: var(--accent-green);
+        }
+        
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        .time-display {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Main Content */
+        .main-container {
+            display: flex;
+            height: 100vh;
+            padding-top: 70px;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 340px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            overflow-y: auto;
+        }
+        
+        .section-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            border-color: var(--accent-green);
+            transform: translateY(-2px);
+        }
+        
+        .stat-value {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-value.green { color: var(--accent-green); }
+        .stat-value.red { color: var(--accent-red); }
+        .stat-value.yellow { color: var(--accent-yellow); }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Legend */
+        .legend {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .legend-item:last-child {
+            border-bottom: none;
+        }
+        
+        .legend-marker {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid;
+        }
+        
+        .legend-marker.available {
+            background: rgba(0, 255, 136, 0.3);
+            border-color: var(--accent-green);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.4);
+        }
+        
+        .legend-marker.scarce {
+            background: rgba(255, 51, 102, 0.3);
+            border-color: var(--accent-red);
+            box-shadow: 0 0 10px rgba(255, 51, 102, 0.4);
+        }
+        
+        .legend-text {
+            font-size: 0.9rem;
+        }
+        
+        .legend-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Prediction Info */
+        .prediction-info {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 170, 102, 0.05));
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+        
+        .prediction-info h3 {
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .prediction-info p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        /* Loading State */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-green);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 1.5rem;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Map Container */
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+        }
+        
+        /* Custom Leaflet Styles */
+        .leaflet-container {
+            background: var(--bg-dark);
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        
+        .leaflet-popup-content {
+            margin: 0;
+            color: var(--text-primary);
+        }
+        
+        .leaflet-popup-tip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+        }
+        
+        .popup-content {
+            padding: 1rem;
+            min-width: 200px;
+        }
+        
+        .popup-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .popup-status {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .popup-status.available {
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+        }
+        
+        .popup-status.scarce {
+            background: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red);
+        }
+        
+        .popup-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0;
+            font-size: 0.85rem;
+        }
+        
+        .popup-label {
+            color: var(--text-secondary);
+        }
+        
+        .popup-value {
+            font-family: 'Space Mono', monospace;
+            font-weight: 600;
+        }
+        
+        .popup-prediction {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .popup-prediction-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.25rem;
+        }
+        
+        .popup-prediction-value {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .popup-prediction-value.available {
+            color: var(--accent-green);
+        }
+        
+        .popup-prediction-value.scarce {
+            color: var(--accent-red);
+        }
+        
+        /* Error State */
+        .error-banner {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 51, 102, 0.9);
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            display: none;
+            z-index: 1001;
+            font-size: 0.9rem;
+        }
+        
+        .error-banner.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translate(-50%, 20px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        
+        /* Refresh Button */
+        .refresh-btn {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 1000;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            border-color: var(--accent-green);
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        .refresh-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .refresh-btn.loading svg {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .header-info {
+                gap: 1rem;
+            }
+            
+            .time-display {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+        <div class="loading-text">Loading Berlin bike stations...</div>
+    </div>
+    
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">🚲</div>
+            <div class="logo-text">Berlin<span>Bike</span> Forecast</div>
+        </div>
+        <div class="header-info">
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span>Live Predictions</span>
+            </div>
+            <div class="time-display" id="currentTime"></div>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div>
+                <div class="section-title">Station Overview</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalStations">--</div>
+                        <div class="stat-label">Total Stations</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value green" id="availableStations">--</div>
+                        <div class="stat-label">Available</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value red" id="scarceStations">--</div>
+                        <div class="stat-label">Predicted Scarce</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value yellow" id="scarcePercent">--%</div>
+                        <div class="stat-label">Scarcity Rate</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <div class="section-title">Legend</div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-marker available"></div>
+                        <div>
+                            <div class="legend-text">Available</div>
+                            <div class="legend-desc">Bikes expected in 60 min</div>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker scarce"></div>
+                        <div>
+                            <div class="legend-text">Scarce</div>
+                            <div class="legend-desc">May run out of bikes</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="prediction-info">
+                <h3>⚡ ML-Powered Predictions</h3>
+                <p>This map shows 60-minute bike availability predictions using XGBoost model trained on historical patterns, time features, and real-time station data.</p>
+            </div>
+        </aside>
+        
+        <!-- Map -->
+        <div class="map-container">
+            <div id="map"></div>
+            <button class="refresh-btn" id="refreshBtn" onclick="fetchData()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+                Refresh
+            </button>
+        </div>
+    </div>
+    
+    <!-- Error Banner -->
+    <div class="error-banner" id="errorBanner">
+        Failed to load data. Please try again.
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Configuration
+        const API_URL = 'https://xintmao--berlin-bike-v2-inference-fastapi-app-dev.modal.run/map-data';
+        
+        // Initialize map centered on Berlin
+        const map = L.map('map', {
+            zoomControl: false
+        }).setView([52.52, 13.405], 12);
+        
+        // Add zoom control to bottom left
+        L.control.zoom({ position: 'bottomleft' }).addTo(map);
+        
+        // Dark map tiles (CartoDB Dark Matter)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // Store markers layer
+        let markersLayer = L.layerGroup().addTo(map);
+        
+        // Custom marker icons
+        function createMarkerIcon(isAvailable) {
+            const color = isAvailable ? '#00ff88' : '#ff3366';
+            const shadowColor = isAvailable ? 'rgba(0, 255, 136, 0.4)' : 'rgba(255, 51, 102, 0.4)';
+            
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `
+                    <div style="
+                        width: 14px;
+                        height: 14px;
+                        background: ${color};
+                        border: 2px solid white;
+                        border-radius: 50%;
+                        box-shadow: 0 0 15px ${shadowColor}, 0 2px 5px rgba(0,0,0,0.3);
+                    "></div>
+                `,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+        }
+        
+        // Create popup content
+        function createPopupContent(station) {
+            const isAvailable = station.prediction === 0;
+            const statusClass = isAvailable ? 'available' : 'scarce';
+            const statusText = isAvailable ? '✓ Bikes Available' : '⚠ Likely Scarce';
+            
+            return `
+                <div class="popup-content">
+                    <div class="popup-header">
+                        <div class="popup-status ${statusClass}"></div>
+                        <div class="popup-title">Station ${station.id.substring(0, 8)}...</div>
+                    </div>
+                    <div class="popup-row">
+                        <span class="popup-label">Latitude</span>
+                        <span class="popup-value">${station.lat.toFixed(4)}</span>
+                    </div>
+                    <div class="popup-row">
+                        <span class="popup-label">Longitude</span>
+                        <span class="popup-value">${station.lon.toFixed(4)}</span>
+                    </div>
+                    <div class="popup-prediction">
+                        <div class="popup-prediction-label">30-Min Forecast</div>
+                        <div class="popup-prediction-value ${statusClass}">${statusText}</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Update statistics
+        function updateStats(data) {
+            const total = data.length;
+            const scarce = data.filter(s => s.prediction === 1).length;
+            const available = total - scarce;
+            const percent = total > 0 ? Math.round((scarce / total) * 100) : 0;
+            
+            document.getElementById('totalStations').textContent = total;
+            document.getElementById('availableStations').textContent = available;
+            document.getElementById('scarceStations').textContent = scarce;
+            document.getElementById('scarcePercent').textContent = percent + '%';
+        }
+        
+        // Update time display
+        function updateTime() {
+            const now = new Date();
+            const options = { 
+                weekday: 'short', 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+            };
+            document.getElementById('currentTime').textContent = now.toLocaleString('en-US', options);
+        }
+        
+        // Fetch data from API
+        async function fetchData() {
+            const refreshBtn = document.getElementById('refreshBtn');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const errorBanner = document.getElementById('errorBanner');
+            
+            refreshBtn.classList.add('loading');
+            errorBanner.classList.remove('show');
+            
+            try {
+                const response = await fetch(API_URL);
+                
+                if (!response.ok) {
+                    throw new Error('API request failed');
+                }
+                
+                const data = await response.json();
+                
+                // Clear existing markers
+                markersLayer.clearLayers();
+                
+                // Add new markers
+                data.forEach(station => {
+                    if (station.lat && station.lon) {
+                        const isAvailable = station.prediction === 0;
+                        const marker = L.marker([station.lat, station.lon], {
+                            icon: createMarkerIcon(isAvailable)
+                        });
+                        
+                        marker.bindPopup(createPopupContent(station), {
+                            closeButton: false,
+                            offset: [0, -5]
+                        });
+                        
+                        markersLayer.addLayer(marker);
+                    }
+                });
+                
+                // Update stats
+                updateStats(data);
+                
+                // Hide loading overlay
+                loadingOverlay.classList.add('hidden');
+                
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                errorBanner.classList.add('show');
+                loadingOverlay.classList.add('hidden');
+                
+                // Hide error after 5 seconds
+                setTimeout(() => {
+                    errorBanner.classList.remove('show');
+                }, 5000);
+            }
+            
+            refreshBtn.classList.remove('loading');
+        }
+        
+        // Initialize
+        updateTime();
+        setInterval(updateTime, 60000);
+        fetchData();
+        
+        // Auto-refresh every 5 minutes
+        setInterval(fetchData, 300000);
+    </script>
+</body>
+</html>
