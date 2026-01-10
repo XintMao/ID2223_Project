@@ -144,7 +144,7 @@ This project uses Modal’s security mechanism to manage sensitive credentials. 
 
 #### 1. Feature Pipeline
 
-Run the feature pipeline to fetch live GBFS and weather data and push it to the Hopsworks Feature Store:
+Run the feature pipeline to fetch live GBFS and push it to the Hopsworks Feature Store:
 
 ```bash
 modal run feature_pipeline.py
