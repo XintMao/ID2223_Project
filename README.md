@@ -1,12 +1,5 @@
 # ID2223_Project
 # Berlin Micro-mobility Rebalancing Map
-<p align="center">
-  <img src="berlinbike forecast.jpg" width="800">
-</p>
-
-<p align="center">
-  <img src="pipeline.png" width="800">
-</p>
 
 ## 0. Project Information
 - **Project Name**: Berlin Micro-mobility Rebalancing Map
@@ -19,7 +12,6 @@
 ## 1. Dynamic Data Sources
 To ensure the system is scalable and real-time, this project strictly avoids static datasets and instead utilizes **Live Streaming Data**:
 - **GBFS (General Bikeshare Feed Specification)**: Periodic ingestion of real-time station status, including `num_bikes_available` and `num_docks_available` from Berlin's mobility providers.
-- **OpenWeatherMap API**: Real-time meteorological data integration (temperature, rain, and wind) used as high-impact features for bike-sharing demand.
 - **Serverless Ingestion**: A **Modal** serverless function acts as the feature pipeline, periodically fetching data and pushing it to the **Hopsworks Feature Store**.
 
 
@@ -36,9 +28,10 @@ The project implements a modern, modular ML-system architecture:
     - **Feature Store**: For managing historical and online feature groups.
     - **Model Registry**: For versioning and tracking model metadata.
 - **XGBoost**: The primary machine learning algorithm used for its efficiency in handling tabular time-series data.
-- **Modal**:A serverless computing platform used to host the Feature Pipeline and Inference Pipeline with scheduled execution.
+- **Modal**: A serverless computing platform used to host the Feature Pipeline and Inference Pipeline.
 - **FastAPI**: RESTful web framework for the inference API endpoint
 - **Leaflet.js**: Interactive mapping library for geospatial visualization
+- **GitHub Actions**: Used for CI/CD and automated triggering of the inference logic.
 
 ## 3. Interactive Real-Time Prediction Map (UI)
 
@@ -82,19 +75,15 @@ The inference layer (`inference_app.py`) is a serverless application that bridge
   - Performs batch inference for all Berlin stations based on real-time features and time-series variables.
 
 
-- **Storage Breakthrough**: Uses a dedicated logic via the **Hopsworks Dataset API** to bypass environment-specific write limits, ensuring that the final `predictions.csv` is securely archived in the project's `/Resources` folder.
-
 ## 5. Technical Workflow & Implementation
 1.  **Feature Pipeline**: 
-- Multi-Source Data Ingestion:
+- Data Ingestion:
   - GBFS Live Stream: A serverless Modal function periodically fetches real-time station status, including `num_bikes_available` and `num_docks_available` from Berlin's mobility providers.
-
-  - Weather Integration: Real-time meteorological data (temperature, rain, and wind) is integrated via the OpenWeatherMap API to serve as high-impact features for demand forecasting.
 - Hopsworks Feature Store:
   - Processed data is synced into a Feature Group  `berlin_bike_status`.
 
   - Feature View `berlin_bike_status_view` is established to provide a unified interface for both historical training data and real-time online features.
-2.  **Training Pipeline**: 
+1.  **Training Pipeline**: 
 - Model Selection & Optimization:
 
   - The system utilizes an **XGBoost** classifier, chosen for its superior efficiency in handling tabular time-series data.
@@ -114,11 +103,7 @@ The inference layer (`inference_app.py`) is a serverless application that bridge
   - Online Feature Retrieval: Upon request, the service fetches the latest feature vectors from the Hopsworks Online Store via the Feature View.
   - Just-In-Time Engineering: The system dynamically calculates UTC-based `hour` and `day_of_week` at the moment of inference to capture peak-hour and holiday effects.
   - Batch Forecasting: The model generates 60-minute "Scarcity" predictions for all 500+ stations simultaneously.
-- Data Persistence:
-  - To overcome serverless environment write limits, the system uses the Hopsworks Dataset API to archive each round of predictions as `predictions.csv` in the project's `/Resources` directory.
-- Automation & CI/CD
-  - Orchestration: GitHub Actions handles CI/CD and automated triggering of the inference logic to ensure the model and API stay synchronized.
-
+- Automation
   - Real-Time Synchronization: The UI automatically polls the `/map-data` endpoint every 5 minutes to refresh the map with the latest predictive insights.
     
 
@@ -134,7 +119,7 @@ Before you begin, ensure you have **Python 3.9+** installed and active accounts 
 
 * **Hopsworks**: To manage the Feature Store and Model Registry.
 * **Modal**: To deploy serverless inference services and scheduled jobs.
-* **OpenWeatherMap**: To retrieve real-time meteorological features.
+
 
 ### Installation
 
