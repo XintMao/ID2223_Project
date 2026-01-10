@@ -1,6 +1,8 @@
 # ID2223_Project
 # Berlin Micro-mobility Rebalancing Map
-
+<p align="center">
+  <img src="berlinbike forecast.jpg" width="600">
+</p>
 ## 0. Project Information
 - **Project Name**: Berlin Micro-mobility Rebalancing Map
 - **Group Members**: 
