@@ -36,10 +36,9 @@ The project implements a modern, modular ML-system architecture:
     - **Feature Store**: For managing historical and online feature groups.
     - **Model Registry**: For versioning and tracking model metadata.
 - **XGBoost**: The primary machine learning algorithm used for its efficiency in handling tabular time-series data.
-- **Modal**: A serverless computing platform used to host the Feature Pipeline and Inference Pipeline.
+- **Modal**:A serverless computing platform used to host the Feature Pipeline and Inference Pipeline with scheduled execution.
 - **FastAPI**: RESTful web framework for the inference API endpoint
 - **Leaflet.js**: Interactive mapping library for geospatial visualization
-- **User End-Point**: A browser icon: "Leaflet.js Web Map".
 
 ## 3. Interactive Real-Time Prediction Map (UI)
 
