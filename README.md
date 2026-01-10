@@ -2,7 +2,10 @@
 # Berlin Micro-mobility Rebalancing Map
 <p align="center">
   <img src="berlinbike forecast.jpg" width="800">
-  <img src="pipeline.jpg" width="800">
+</p>
+
+<p align="center">
+  <img src="pipeline.png" width="800">
 </p>
 
 ## 0. Project Information
