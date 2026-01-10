@@ -63,7 +63,7 @@ class InferenceService:
             
             # Load model
             ms = InferenceService._project.get_model_registry()
-            model_obj = ms.get_model("berlin_bike_xgboost_model", version=2)
+            model_obj = ms.get_model("berlin_bike_xgboost_model", version=3)
             model_dir = model_obj.download()
             InferenceService._model = joblib.load(os.path.join(model_dir, "model.pkl"))
             
